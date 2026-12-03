@@ -58,6 +58,12 @@ jobs:
           echo "=== control: onnx file dep in graph? (it is also a files() AAR) ==="
           grep -i 'onnxruntime' /tmp/deps.txt || echo "NO ONNX FILE DEP IN GRAPH EITHER"
           ./gradlew :app:printDevDebugClasspathFixed --console=plain
+          echo "=== contents of transformed tdlib jars (does the -api.jar hold TdApi?) ==="
+          for j in $(find ~/.gradle/caches -name 'tdlib-*-api.jar' 2>/dev/null); do
+            echo "== $j =="
+            jar tf "$j" | grep -i 'TdApi' | head -5 || echo "NO TdApi IN THIS JAR"
+            echo "total entries: $(jar tf "$j" | wc -l)"
+          done
 
       - name: Tests
         run: ./gradlew testDevDebugUnitTest
