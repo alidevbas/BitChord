@@ -600,32 +600,36 @@ if (providers.gradleProperty("bitchord.bundleWear").orNull != "false" && findPro
 }
 
 // TEMPORARY diagnostic (delete after the TDLib classpath is fixed):
-// print the devDebug compile classpath as AGP sees it. Two earlier attempts
-// failed: resolving devDebugCompileClasspath directly hits a variant-ambiguity
-// error on :shared/:sharedUi (the app requires ProductFlavor:env=dev, the
-// libraries don't declare that dimension, and a raw resolution doesn't request
-// an artifactType); and the KotlinCompile task has no `classpath` property in
-// this KGP version (build-script error "Unresolved reference: classpath").
-// This task resolves the same configuration through an artifact view that
-// requests artifactType=android-classes-jar — exactly what AGP's compile task
-// asks for — so :shared/:sharedUi disambiguate to their classes jars and the
-// AARs are transformed to their classes jars.
-tasks.register("printDevDebugClasspathFixed") {
-    // The stripped NewPipeExtractor jar is a generated files() dep — it only
-    // exists after stripNewPipeExtractorUtils runs, so resolve after it.
-    dependsOn("stripNewPipeExtractorUtils")
-    doLast {
-        val cfg = configurations.getByName("devDebugCompileClasspath")
-        val view = cfg.incoming.artifactView {
-            attributes {
-                attribute(
-                    org.gradle.api.attributes.Attribute.of("artifactType", String::class.java),
-                    "android-classes-jar"
-                )
-            }
+// print the REAL classpath of :app:compileDevDebugKotlin at execution time.
+// The build script cannot see a `classpath` property on KotlinCompile at
+// script-compile time in this KGP version, so access it by reflection at
+// runtime instead: list every classpath-ish method, then try getClasspath()
+// and the `classpath` field. The artifact-view diagnostic proves the jars are
+// in devDebugCompileClasspath — this tells us whether the Kotlin compiler
+// actually receives them.
+tasks.named("compileDevDebugKotlin") {
+    doFirst {
+        val task = this
+        println("=== compileDevDebugKotlin class: ${task.javaClass.name} ===")
+        task.javaClass.methods
+            .filter { it.name.contains("lasspath", ignoreCase = true) }
+            .forEach { println("  method: ${it.name} -> ${it.returnType.simpleName}") }
+        try {
+            val m = task.javaClass.getMethod("getClasspath")
+            val files = (m.invoke(task) as org.gradle.api.file.FileCollection).files
+            println("=== compile task classpath via getClasspath: ${files.size} files ===")
+            files.sortedBy { it.name }.forEach { println(it.absolutePath) }
+        } catch (e: Exception) {
+            println("getClasspath() failed: ${e.javaClass.simpleName}: ${e.message}")
         }
-        val files = view.artifacts.map { it.file }.toSortedSet()
-        println("=== devDebugCompileClasspath android-classes-jar view: ${files.size} files ===")
-        files.forEach { println(it.absolutePath) }
+        try {
+            val f = task.javaClass.getDeclaredField("classpath")
+            f.isAccessible = true
+            val files = (f.get(task) as org.gradle.api.file.FileCollection).files
+            println("=== compile task classpath via field: ${files.size} files ===")
+            files.sortedBy { it.name }.forEach { println(it.absolutePath) }
+        } catch (e: Exception) {
+            println("classpath field failed: ${e.javaClass.simpleName}: ${e.message}")
+        }
     }
 }
