@@ -413,8 +413,17 @@ dependencies {
     // published artifacts, SHA-256 verified against the module metadata
     // (core 07d3bde9…, ktx c4b01d85…); same pattern as the onnxruntime AAR.
     // TDLib itself is BSL-1.0, no conflict with this fork staying GPL-3.0.
-    implementation(files("libs/tdlib-core-0.1.3.aar"))
-    implementation(files("libs/tdlib-ktx-0.1.3.aar"))
+    // TEMPORARY FIX (2026-12-04): depend on the AARs' extracted classes.jar
+    // directly instead of the .aar files. The vendored AARs are proven valid
+    // (classes.jar holds TdApi, 3,936 entries) and the AarTransform produces a
+    // correct -api.jar that IS on the compile classpath (verified by the
+    // artifact-view diagnostic, run 47220614254) — yet the Kotlin compiler
+    // still cannot resolve TdApi. Depending on the plain jars bypasses the
+    // AAR handling entirely. The AARs' native libs (libtdjni.so) are NOT in
+    // these jars — they must be added under src/main/jniLibs/<abi>/ before
+    // the app can run TDLib (runtime only; compilation does not need them).
+    implementation(files("libs/tdlib-core-classes.jar"))
+    implementation(files("libs/tdlib-ktx-classes.jar"))
 
     // ---- Stream resolution: NewPipe solves YouTube's signature + `n` throttling ----
     // Pinned to v0.26.3, not the newer v0.26.4: v0.26.4's player-JS parser fails with
