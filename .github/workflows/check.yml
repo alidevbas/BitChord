@@ -44,11 +44,11 @@ jobs:
       - run: chmod +x gradlew
 
       # TEMPORARY diagnostic (delete once the TDLib classpath is fixed):
-      # confirm the vendored AARs are in the checkout; check whether the
+      # confirm the vendored jars are in the checkout; check whether the
       # tdlib FILE deps appear in the devDebug dependency graph (grep for the
-      # file names, not the Maven group — files() deps have no group); then
-      # print the compile classpath through an artifact view requesting
-      # android-classes-jar (the way AGP's compile task resolves it).
+      # file names, not the Maven group — files() deps have no group).
+      # The REAL compile-task classpath is printed by a doFirst hook on
+      # compileDevDebugKotlin (reflection) during the Tests step below.
       - name: Diagnose compile classpath (temporary)
         run: |
           ls -la app/libs/
@@ -57,13 +57,6 @@ jobs:
           grep -i 'tdlib-core\|tdlib-ktx' /tmp/deps.txt || echo "NO TDLIB FILE DEPS IN devDebugCompileClasspath GRAPH"
           echo "=== control: onnx file dep in graph? (it is also a files() AAR) ==="
           grep -i 'onnxruntime' /tmp/deps.txt || echo "NO ONNX FILE DEP IN GRAPH EITHER"
-          ./gradlew :app:printDevDebugClasspathFixed --console=plain
-          echo "=== contents of transformed tdlib jars (does the -api.jar hold TdApi?) ==="
-          for j in $(find ~/.gradle/caches -name 'tdlib-*-api.jar' 2>/dev/null); do
-            echo "== $j =="
-            jar tf "$j" | grep -i 'TdApi' | head -5 || echo "NO TdApi IN THIS JAR"
-            echo "total entries: $(jar tf "$j" | wc -l)"
-          done
 
       - name: Tests
         run: ./gradlew testDevDebugUnitTest
