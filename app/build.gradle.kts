@@ -589,3 +589,18 @@ if (providers.gradleProperty("bitchord.bundleWear").orNull != "false" && findPro
         variant.sources.assets?.addGeneratedSourceDirectory(bundle, BundleWearApk::outputDir)
     }
 }
+
+// TEMPORARY diagnostic (delete after the TDLib classpath is fixed):
+// print the resolved devDebug compile classpath files.
+tasks.register("printDevDebugCompileClasspath") {
+    doLast {
+        val cfg = configurations.findByName("devDebugCompileClasspath")
+        if (cfg == null) {
+            println("NO devDebugCompileClasspath configuration found")
+            return@doLast
+        }
+        val files = cfg.files
+        println("=== devDebugCompileClasspath: ${files.size} files ===")
+        files.sortedBy { it.name }.forEach { println(it.absolutePath) }
+    }
+}
