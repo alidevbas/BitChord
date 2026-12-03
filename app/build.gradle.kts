@@ -607,7 +607,12 @@ if (providers.gradleProperty("bitchord.bundleWear").orNull != "false" && findPro
 // and the `classpath` field. The artifact-view diagnostic proves the jars are
 // in devDebugCompileClasspath — this tells us whether the Kotlin compiler
 // actually receives them.
-tasks.named("compileDevDebugKotlin") {
+// The compile tasks are created lazily by KGP/AGP after this script's
+// top-level code runs, so tasks.named("compileDevDebugKotlin") fails with
+// "Task not found" at configuration time. Use withType+configureEach
+// (lazy — runs when each KotlinCompile task is created) and filter by name.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    if (name != "compileDevDebugKotlin") return@configureEach
     doFirst {
         val task = this
         println("=== compileDevDebugKotlin class: ${task.javaClass.name} ===")
