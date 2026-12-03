@@ -406,10 +406,15 @@ dependencies {
     // io.github.tdlib-android:core:0.1.3 bundles TDLib 1.8.71 (libtdjni.so for
     // all 4 ABIs, plus the org.drinkless.tdlib Java bindings); :ktx adds the
     // coroutines wrapper (TdClient with suspend send() + Flow<Update>).
-    // Pinned: a single maintainer — verify the AAR SHA-256 on bump. TDLib
-    // itself is BSL-1.0, no conflict with this fork staying GPL-3.0.
-    implementation("io.github.tdlib-android:core:0.1.3")
-    implementation("io.github.tdlib-android:ktx:0.1.3")
+    // VENDORED, not a Maven coordinate: the Maven declaration resolves the
+    // module metadata but the AAR never lands on the compile classpath in CI
+    // (two Check runs failed with every TdApi reference unresolved, while the
+    // Gradle cache held only the .module/.pom files). The files below are the
+    // published artifacts, SHA-256 verified against the module metadata
+    // (core 07d3bde9…, ktx c4b01d85…); same pattern as the onnxruntime AAR.
+    // TDLib itself is BSL-1.0, no conflict with this fork staying GPL-3.0.
+    implementation(files("libs/tdlib-core-0.1.3.aar"))
+    implementation(files("libs/tdlib-ktx-0.1.3.aar"))
 
     // ---- Stream resolution: NewPipe solves YouTube's signature + `n` throttling ----
     // Pinned to v0.26.3, not the newer v0.26.4: v0.26.4's player-JS parser fails with
