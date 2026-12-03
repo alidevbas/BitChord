@@ -591,16 +591,18 @@ if (providers.gradleProperty("bitchord.bundleWear").orNull != "false" && findPro
 }
 
 // TEMPORARY diagnostic (delete after the TDLib classpath is fixed):
-// print the resolved devDebug compile classpath files.
-tasks.register("printDevDebugCompileClasspath") {
-    doLast {
-        val cfg = configurations.findByName("devDebugCompileClasspath")
-        if (cfg == null) {
-            println("NO devDebugCompileClasspath configuration found")
-            return@doLast
-        }
-        val files = cfg.files
-        println("=== devDebugCompileClasspath: ${files.size} files ===")
+// print the REAL compile classpath of :app:compileDevDebugKotlin right
+// before it compiles. Resolving devDebugCompileClasspath directly does NOT
+// work here — it fails with a variant-ambiguity error on :shared/:sharedUi
+// (the app requires ProductFlavor:env=dev, the libraries don't declare that
+// dimension, and a raw resolution doesn't request an artifactType, so it
+// cannot choose between android-classes-jar / android-lint / etc.). The
+// compile task's own classpath is resolved by AGP with the right attributes.
+tasks.named("compileDevDebugKotlin") {
+    doFirst {
+        val compileTask = this as org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+        val files = compileTask.classpath.files
+        println("=== compileDevDebugKotlin classpath: ${files.size} files ===")
         files.sortedBy { it.name }.forEach { println(it.absolutePath) }
     }
 }

@@ -44,12 +44,17 @@ jobs:
       - run: chmod +x gradlew
 
       # TEMPORARY diagnostic (delete once the TDLib classpath is fixed):
-      # confirm the vendored AARs are in the checkout and print the resolved
-      # devDebug compile classpath — are the tdlib AARs actually on it?
+      # confirm the vendored AARs are in the checkout, and whether
+      # tdlib-android is in the devDebug dependency graph. The REAL compile
+      # classpath is printed by a doFirst hook on compileDevDebugKotlin during
+      # the Tests step below (resolving the configuration directly fails with
+      # a variant-ambiguity error on :shared/:sharedUi — see build.gradle.kts).
       - name: Diagnose compile classpath (temporary)
         run: |
           ls -la app/libs/
-          ./gradlew :app:printDevDebugCompileClasspath --console=plain
+          ./gradlew :app:dependencies --configuration devDebugCompileClasspath --console=plain > /tmp/deps.txt 2>&1 || true
+          echo "=== tdlib-android in dependency graph ==="
+          grep -i 'tdlib-android' /tmp/deps.txt || echo "TDLIB-ANDROID NOT IN devDebugCompileClasspath GRAPH"
 
       - name: Tests
         run: ./gradlew testDevDebugUnitTest
