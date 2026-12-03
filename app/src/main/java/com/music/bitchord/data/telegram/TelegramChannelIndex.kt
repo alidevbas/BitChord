@@ -123,9 +123,13 @@ object TelegramChannelIndex {
         val ids = runCatching {
             TelegramAuthStore.send(TdApi.GetChats(TdApi.ChatListMain(), 100))
         }.getOrNull()?.chatIds ?: return emptyList()
-        val chats = ids.mapNotNull { id ->
-            runCatching { TelegramAuthStore.send(TdApi.GetChat(id)) }.getOrNull()
-        }.filter { chat ->
+        // mapNotNull's lambda is not a coroutine body, so a suspend send()
+        // cannot run inside it — walk the ids with a plain loop instead.
+        val fetched = mutableListOf<TdApi.Chat>()
+        for (id in ids) {
+            runCatching { TelegramAuthStore.send(TdApi.GetChat(id)) }.getOrNull()?.let { fetched += it }
+        }
+        val chats = fetched.filter { chat ->
             val type = chat.type
             type is TdApi.ChatTypeSupergroup && type.isChannel
         }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -232,7 +233,7 @@ fun TelegramProxySettingsScreen(
                             trailingIcon = {
                                 IconButton(onClick = { secretVisible = !secretVisible }) {
                                     Icon(
-                                        imageVector = if (secretVisible) VisibilityOff else Visibility,
+                                        imageVector = if (secretVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                         contentDescription = null,
                                     )
                                 }
@@ -277,7 +278,7 @@ fun TelegramProxySettingsScreen(
                             trailingIcon = {
                                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                     Icon(
-                                        imageVector = if (passwordVisible) VisibilityOff else Visibility,
+                                        imageVector = if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                         contentDescription = null,
                                     )
                                 }
@@ -308,7 +309,7 @@ fun TelegramProxySettingsScreen(
             Text(
                 text = statusText,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (status == ProxyStatus.Unreachable) {
+                color = if (status is ProxyStatus.Unreachable) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant

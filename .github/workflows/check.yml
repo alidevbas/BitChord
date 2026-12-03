@@ -43,6 +43,18 @@ jobs:
 
       - run: chmod +x gradlew
 
+      # TEMPORARY diagnostic (delete once the TDLib classpath is fixed):
+      # compileDevDebugKotlin reports org.drinkless.tdlib unresolved even
+      # though app/build.gradle.kts declares the AARs — print whether they
+      # are on devDebugCompileClasspath and whether they were downloaded.
+      - name: Diagnose TDLib classpath (temporary)
+        run: |
+          ./gradlew :app:dependencies --configuration devDebugCompileClasspath --console=plain > /tmp/deps.txt 2>&1 || true
+          echo "=== tdlib in devDebugCompileClasspath ==="
+          grep -i 'tdlib' /tmp/deps.txt | head -20 || echo "TDLIB NOT IN devDebugCompileClasspath"
+          echo "=== tdlib artifacts in Gradle cache ==="
+          find "$GRADLE_USER_HOME/caches/modules-2/files-2.1/io.github.tdlib-android" -type f 2>/dev/null | head -20 || echo "no tdlib in cache"
+
       - name: Tests
         run: ./gradlew testDevDebugUnitTest
 
