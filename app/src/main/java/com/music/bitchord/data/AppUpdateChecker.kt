@@ -53,8 +53,11 @@ object AppUpdateChecker {
 
     private const val CACHE_SUBDIR = "updates"
 
+    // This fork's releases — the upstream URL would offer the YouTube
+    // build back to the user. Releases are published by the Android Release
+    // APK workflow (workflow_dispatch) with BitChord-v<version> assets.
     private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/kushagrasinghx/BitChord/releases/latest"
+        "https://api.github.com/repos/alidevbas/BitChord/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
 
