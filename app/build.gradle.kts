@@ -602,6 +602,9 @@ if (providers.gradleProperty("bitchord.bundleWear").orNull != "false" && findPro
 // asks for — so :shared/:sharedUi disambiguate to their classes jars and the
 // AARs are transformed to their classes jars.
 tasks.register("printDevDebugClasspathFixed") {
+    // The stripped NewPipeExtractor jar is a generated files() dep — it only
+    // exists after stripNewPipeExtractorUtils runs, so resolve after it.
+    dependsOn("stripNewPipeExtractorUtils")
     doLast {
         val cfg = configurations.getByName("devDebugCompileClasspath")
         val view = cfg.incoming.artifactView {
