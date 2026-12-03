@@ -168,6 +168,8 @@ import com.music.bitchord.data.settings.AutomixPerformanceMode
 import com.music.bitchord.playback.smart.AutomixModels
 import com.music.bitchord.R
 import com.music.bitchord.data.sources.DeviceCodecs
+import com.music.bitchord.data.telegram.ProxyType
+import com.music.bitchord.data.telegram.TelegramProxyStore
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.settings.ThemeMode
@@ -204,6 +206,8 @@ fun SettingsScreen(
     onLyricsSources: () -> Unit,
     onTranslationLanguage: () -> Unit,
     onSources: () -> Unit,
+    /** Opens the Telegram proxy page, under Account &amp; integrations. */
+    onTelegramProxy: () -> Unit,
     onListenTogether: () -> Unit,
     onWearOs: () -> Unit,
     onSpotifyCanvasAuth: () -> Unit,
@@ -507,6 +511,28 @@ fun SettingsScreen(
                         } ?: stringResource(R.string.listen_together_subtitle),
                         badge = party.members.size.takeIf { party.inParty && it > 1 }?.toString(),
                         onClick = onListenTogether,
+                    )
+                }
+                // Sits with the account too: the proxy has to be in place before
+                // Telegram signs in, so it belongs to the sign-in it serves
+                // rather than to the sources it will eventually feed.
+                val telegramProxyTitle = stringResource(R.string.telegram_proxy)
+                row(telegramProxyTitle, "telegram", "proxy", "mtproto", "socks5", "blocked") {
+                    // Read on every composition, so coming back from the proxy
+                    // page shows what was just saved; init is idempotent.
+                    TelegramProxyStore.init(context)
+                    val savedProxy = TelegramProxyStore.load()
+                    SettingsRow(
+                        icon = SfIcons.Lock,
+                        title = telegramProxyTitle,
+                        subtitle = stringResource(R.string.telegram_proxy_subtitle),
+                        value = when {
+                            savedProxy == null || !savedProxy.enabled -> stringResource(R.string.off)
+                            savedProxy.type == ProxyType.MTPROTO ->
+                                stringResource(R.string.telegram_proxy_mtproto)
+                            else -> stringResource(R.string.telegram_proxy_socks5)
+                        },
+                        onClick = onTelegramProxy,
                     )
                 }
             }

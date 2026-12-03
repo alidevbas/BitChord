@@ -402,6 +402,15 @@ dependencies {
     // ---- YouTube stream extraction: live-benchmarked client catalog + cipher tiers ----
     implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.7.0")
 
+    // ---- Telegram: TDLib via prebuilt AARs, no NDK build ----
+    // io.github.tdlib-android:core:0.1.3 bundles TDLib 1.8.71 (libtdjni.so for
+    // all 4 ABIs, plus the org.drinkless.tdlib Java bindings); :ktx adds the
+    // coroutines wrapper (TdClient with suspend send() + Flow<Update>).
+    // Pinned: a single maintainer — verify the AAR SHA-256 on bump. TDLib
+    // itself is BSL-1.0, no conflict with this fork staying GPL-3.0.
+    implementation("io.github.tdlib-android:core:0.1.3")
+    implementation("io.github.tdlib-android:ktx:0.1.3")
+
     // ---- Stream resolution: NewPipe solves YouTube's signature + `n` throttling ----
     // Pinned to v0.26.3, not the newer v0.26.4: v0.26.4's player-JS parser fails with
     // "Could not parse deobfuscation function" on the current player build, which blocks
