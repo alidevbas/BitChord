@@ -55,6 +55,8 @@ jobs:
           ./gradlew :app:dependencies --configuration devDebugCompileClasspath --console=plain > /tmp/deps.txt 2>&1 || true
           echo "=== tdlib file deps in dependency graph ==="
           grep -i 'tdlib-core\|tdlib-ktx' /tmp/deps.txt || echo "NO TDLIB FILE DEPS IN devDebugCompileClasspath GRAPH"
+          echo "=== control: onnx file dep in graph? (it is also a files() AAR) ==="
+          grep -i 'onnxruntime' /tmp/deps.txt || echo "NO ONNX FILE DEP IN GRAPH EITHER"
           ./gradlew :app:printDevDebugClasspathFixed --console=plain
 
       - name: Tests

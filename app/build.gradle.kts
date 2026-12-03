@@ -604,9 +604,9 @@ if (providers.gradleProperty("bitchord.bundleWear").orNull != "false" && findPro
 tasks.register("printDevDebugClasspathFixed") {
     doLast {
         val cfg = configurations.getByName("devDebugCompileClasspath")
-        val view = cfg.incoming.artifactView { config ->
-            config.attributes { attrs ->
-                attrs.attribute(
+        val view = cfg.incoming.artifactView {
+            attributes {
+                attribute(
                     org.gradle.api.attributes.Attribute.of("artifactType", String::class.java),
                     "android-classes-jar"
                 )
