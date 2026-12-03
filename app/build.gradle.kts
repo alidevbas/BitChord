@@ -591,18 +591,29 @@ if (providers.gradleProperty("bitchord.bundleWear").orNull != "false" && findPro
 }
 
 // TEMPORARY diagnostic (delete after the TDLib classpath is fixed):
-// print the REAL compile classpath of :app:compileDevDebugKotlin right
-// before it compiles. Resolving devDebugCompileClasspath directly does NOT
-// work here — it fails with a variant-ambiguity error on :shared/:sharedUi
-// (the app requires ProductFlavor:env=dev, the libraries don't declare that
-// dimension, and a raw resolution doesn't request an artifactType, so it
-// cannot choose between android-classes-jar / android-lint / etc.). The
-// compile task's own classpath is resolved by AGP with the right attributes.
-tasks.named("compileDevDebugKotlin") {
-    doFirst {
-        val compileTask = this as org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-        val files = compileTask.classpath.files
-        println("=== compileDevDebugKotlin classpath: ${files.size} files ===")
-        files.sortedBy { it.name }.forEach { println(it.absolutePath) }
+// print the devDebug compile classpath as AGP sees it. Two earlier attempts
+// failed: resolving devDebugCompileClasspath directly hits a variant-ambiguity
+// error on :shared/:sharedUi (the app requires ProductFlavor:env=dev, the
+// libraries don't declare that dimension, and a raw resolution doesn't request
+// an artifactType); and the KotlinCompile task has no `classpath` property in
+// this KGP version (build-script error "Unresolved reference: classpath").
+// This task resolves the same configuration through an artifact view that
+// requests artifactType=android-classes-jar — exactly what AGP's compile task
+// asks for — so :shared/:sharedUi disambiguate to their classes jars and the
+// AARs are transformed to their classes jars.
+tasks.register("printDevDebugClasspathFixed") {
+    doLast {
+        val cfg = configurations.getByName("devDebugCompileClasspath")
+        val view = cfg.incoming.artifactView { config ->
+            config.attributes { attrs ->
+                attrs.attribute(
+                    org.gradle.api.attributes.Attribute.of("artifactType", String::class.java),
+                    "android-classes-jar"
+                )
+            }
+        }
+        val files = view.artifacts.map { it.file }.toSortedSet()
+        println("=== devDebugCompileClasspath android-classes-jar view: ${files.size} files ===")
+        files.forEach { println(it.absolutePath) }
     }
 }
