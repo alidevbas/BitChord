@@ -89,6 +89,10 @@ import com.music.bitchord.ui.player.cyclingMeshPalette
  * that is already signed in; asking somebody to connect what is connected
  * reads as the app having forgotten them.
  *
+ * Telegram sign-in sits on the same second page, beside the Google sign-in,
+ * as the way in for the Telegram music source; either account finishing
+ * onboarding ends the welcome.
+ *
  * Always drawn dark, whatever the theme, for the same reason Replay is: the
  * mesh is colour, and white type is what sits on colour.
  */
@@ -101,6 +105,10 @@ fun OnboardingScreen(
     /** Opens the Google sign-in. The caller finishes onboarding once it lands. */
     onSignIn: () -> Unit,
     onFinish: () -> Unit,
+    /** True once a Telegram account is signed in; also ends the welcome. */
+    telegramSignedIn: Boolean = false,
+    /** Opens the Telegram sign-in, or null to hide it. The caller finishes onboarding once it lands. */
+    onTelegramSignIn: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var page by rememberSaveable { mutableIntStateOf(PAGE_NAME) }
@@ -109,9 +117,10 @@ fun OnboardingScreen(
 
     BackHandler(enabled = page == PAGE_CONNECT) { page = PAGE_NAME }
     // "Sign in with Google" goes through the app's own sign-in WebView, raised
-    // over this page; the account landing is what ends the welcome.
-    LaunchedEffect(signedIn, page) {
-        if (signedIn && page == PAGE_CONNECT) onFinish()
+    // over this page; the account landing is what ends the welcome. A Telegram
+    // sign-in landing ends it the same way.
+    LaunchedEffect(signedIn, telegramSignedIn, page) {
+        if ((signedIn || telegramSignedIn) && page == PAGE_CONNECT) onFinish()
     }
 
     // The mesh never settles on one palette: each crossfade is as long as the
@@ -174,12 +183,13 @@ fun OnboardingScreen(
                             if (chosen.isEmpty()) return@next
                             focusManager.clearFocus()
                             onNameChosen(chosen)
-                            if (signedIn) onFinish() else page = PAGE_CONNECT
+                            if (signedIn || telegramSignedIn) onFinish() else page = PAGE_CONNECT
                         },
                     )
                     else -> ConnectPage(
                         onBack = { page = PAGE_NAME },
                         onSignIn = onSignIn,
+                        onTelegramSignIn = onTelegramSignIn,
                         onSkip = onFinish,
                     )
                 }
@@ -261,6 +271,7 @@ private fun ColumnScope.NamePage(
 private fun ColumnScope.ConnectPage(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
+    onTelegramSignIn: (() -> Unit)?,
     onSkip: () -> Unit,
 ) {
     Spacer(Modifier.height(16.dp))
@@ -290,6 +301,16 @@ private fun ColumnScope.ConnectPage(
             )
         },
     )
+    // The Telegram music source's way in, beside Google's — an extra choice,
+    // not a replacement, while YouTube is still in the app.
+    if (onTelegramSignIn != null) {
+        Spacer(Modifier.height(12.dp))
+        PillButton(
+            label = "Sign in with Telegram",
+            onClick = onTelegramSignIn,
+            primary = false,
+        )
+    }
     Spacer(Modifier.height(12.dp))
     PillButton(
         label = stringResource(R.string.onboarding_skip_sign_in),

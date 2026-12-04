@@ -199,6 +199,10 @@ import com.music.bitchord.ui.screens.SettingsScreen
 import com.music.bitchord.ui.screens.SourceEditorAlert
 import com.music.bitchord.ui.screens.SourcesScreen
 import com.music.bitchord.data.sources.TrackMatcher
+import com.music.bitchord.ui.screens.TelegramProxySettingsScreen
+import com.music.bitchord.auth.TelegramLoginScreen
+import com.music.bitchord.data.telegram.TelegramAuthState
+import com.music.bitchord.data.telegram.TelegramAuthStore
 import com.music.bitchord.ui.screens.SpotifyCanvasAuthScreen
 import com.music.bitchord.ui.screens.SpotifyLibraryScreen
 import com.music.bitchord.data.spotify.SPOTIFY_PAGE_PREFIX
@@ -715,6 +719,7 @@ private fun BitChordApp(
     // after it.
     var showDiscordLogin by remember { mutableStateOf(false) }
     var showSpotifyLogin by remember { mutableStateOf(false) }
+    var showTelegramLogin by remember { mutableStateOf(false) }
     var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
     var songActions by remember { mutableStateOf<Song?>(null) }
     var showLyricsOffset by remember { mutableStateOf(false) }
@@ -941,6 +946,10 @@ private fun BitChordApp(
         override = AppSettings.streamCeilingOverride.collectAsStateWithLifecycle().value,
     )
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
+    // Telegram sign-in, beside Google's: the login screen and the onboarding
+    // both read this, and the Telegram source's health answers from it.
+    val telegramAuthState by TelegramAuthStore.state.collectAsStateWithLifecycle()
+    val telegramSignedIn = telegramAuthState is TelegramAuthState.Ready
     val incomingJamInvite by JamInviteLink.pending.collectAsStateWithLifecycle()
     var activeJamInviteCode by rememberSaveable { mutableStateOf<String?>(null) }
     var activeJamInviteServer by rememberSaveable { mutableStateOf<String?>(null) }
@@ -3208,6 +3217,9 @@ private fun BitChordApp(
                                     showAccountSelector = true
                                 },
                                 onSignOut = { viewModel.signOut() },
+                                telegramSignedIn = telegramSignedIn,
+                                onOpenTelegramLogin = { showTelegramLogin = true },
+                                onTelegramSignOut = { TelegramAuthStore.signOut() },
                                 onOpenListenBrainzLogin = { showListenBrainzLogin = true },
                                 onOpenLastfmLogin = { showLastfmLogin = true },
                                 onOpenDiscord = { navigator.push(AppRoute.Discord) },
@@ -3223,6 +3235,8 @@ private fun BitChordApp(
                                 onEditSmb = { showSmbEditor = true },
                                 onConfirmJioSaavn = { confirmJioSaavn = true },
                             )
+                        } else if (pageRoute == AppRoute.TelegramProxy) {
+                            TelegramProxySettingsScreen(contentPadding = listPadding)
                         } else if (pageRoute == AppRoute.Downloads) {
                             DownloadManagerPage(
                                 onCleared = { navigator.pop() },
@@ -3302,6 +3316,7 @@ private fun BitChordApp(
                                 onLyricsSources = { showLyricsSources = true },
                                 onTranslationLanguage = { showTranslationLanguage = true },
                                 onSources = { navigator.push(AppRoute.Sources) },
+                                onTelegramProxy = { navigator.push(AppRoute.TelegramProxy) },
                                 onListenTogether = { navigator.push(AppRoute.ListenTogether) },
                                 onWearOs = { navigator.push(AppRoute.WearOs) },
                                 onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
@@ -3999,6 +4014,7 @@ private fun BitChordApp(
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)
                         AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                         AppRoute.Sources -> stringResource(R.string.sources)
+                        AppRoute.TelegramProxy -> stringResource(R.string.telegram_proxy)
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)
                         AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
                         AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
@@ -5668,6 +5684,8 @@ private fun BitChordApp(
                 onNameChosen = ListenTogether::setNickname,
                 onSignIn = { webSession = WebSessionMode.SIGN_IN },
                 onFinish = AppSettings::setOnboardingComplete,
+                telegramSignedIn = telegramSignedIn,
+                onTelegramSignIn = { showTelegramLogin = true },
             )
         }
 
@@ -6152,6 +6170,19 @@ private fun BitChordApp(
                     )
                 }
             }
+        }
+
+        // ---- Telegram sign-in (full screen, api_id/api_hash → phone → code → 2FA) ----
+        // Beside Discord's and Spotify's rather than on the account page: the
+        // screen is a Scaffold of its own, and the scrim has to cover the tab
+        // bar and mini player, which are drawn after it.
+        if (showTelegramLogin) {
+            BackHandler { showTelegramLogin = false }
+            TelegramLoginScreen(
+                authStore = TelegramAuthStore,
+                onSignedIn = { showTelegramLogin = false },
+                onNavigateUp = { showTelegramLogin = false },
+            )
         }
 
         if (showSpotifyCanvasAuth) {

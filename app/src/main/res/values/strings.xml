@@ -1498,4 +1498,23 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
+    <string name="telegram_proxy">Telegram proxy</string>
+    <string name="telegram_proxy_subtitle">MTProto or SOCKS5, used before Telegram signs in</string>
+    <string name="telegram_proxy_type">Proxy type</string>
+    <string name="telegram_proxy_none">None</string>
+    <string name="telegram_proxy_mtproto">MTProto</string>
+    <string name="telegram_proxy_socks5">SOCKS5</string>
+    <string name="telegram_proxy_use">Use this proxy</string>
+    <string name="telegram_proxy_server">Server</string>
+    <string name="telegram_proxy_server_hint">proxy.example.com</string>
+    <string name="telegram_proxy_port">Port</string>
+    <string name="telegram_proxy_secret">Secret</string>
+    <string name="telegram_proxy_secret_hint">Hexadecimal secret from the proxy</string>
+    <string name="telegram_proxy_note">Telegram is blocked on some networks. When a proxy is set here, all Telegram traffic — including sign-in — goes through it. Set it up before signing in to Telegram; if you are already signed in, sign out and sign in again for it to take effect.</string>
+    <string name="telegram_proxy_saved">Proxy saved. It applies the next time Telegram connects.</string>
+    <string name="telegram_proxy_reachable">Proxy reachable.</string>
+    <string name="telegram_proxy_unreachable">Could not reach %1$s:%2$d. Check the server and port.</string>
+    <string name="telegram_proxy_invalid_server">Enter the proxy server</string>
+    <string name="telegram_proxy_invalid_port">Enter a port from 1 to 65535</string>
+    <string name="telegram_proxy_invalid_secret">The secret is hexadecimal</string>
 </resources>

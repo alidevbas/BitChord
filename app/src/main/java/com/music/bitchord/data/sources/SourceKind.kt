@@ -5,8 +5,7 @@ package com.music.bitchord.data.sources
  *
  * Fixed and small on purpose. **[rank] is the order sources are tried** — see
  * `SourceRegistry.active()`, which sorts on it — so the sources a user added
- * come first, then the legacy built-in module kind, then JioSaavn, then
- * YouTube Music. Adding a source means adding a [MusicSource]
+ * come first, then Telegram, then JioSaavn, then YouTube Music. Adding a source means adding a [MusicSource]
  * implementation and an entry here, which is the point — every protocol the
  * app speaks is one someone can read in this repo, and a source can't teach
  * the app a new way to behave after it ships.
@@ -125,6 +124,25 @@ enum class SourceKind(
         needsServer = true,
         canServeLossless = true,
         rank = 1,
+    ),
+
+    /**
+     * Audio from the listener's own Telegram channel, through TDLib.
+     *
+     * The source the fork is built on: the listener signs in with their
+     * Telegram account and the channel is the library. No server to point
+     * at, and the files are the originals, so it can serve bit-exact audio.
+     * Ranked with the user-added sources, so it is asked before JioSaavn
+     * and YouTube.
+     */
+    TELEGRAM(
+        label = "Telegram",
+        detail = "Audio from your private Telegram channel, streamed through " +
+            "TDLib. Sign in with your Telegram account; the channel is your library.",
+        labels = listOf("Your channel", "Lossless"),
+        needsServer = false,
+        canServeLossless = true,
+        rank = 0,
     ),
 
     JIOSAAVN(

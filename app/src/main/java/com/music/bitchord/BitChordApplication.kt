@@ -17,6 +17,8 @@ import coil3.svg.SvgDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import okhttp3.OkHttpClient
 import com.music.bitchord.auth.AuthStore
+import com.music.bitchord.data.telegram.TelegramAuthStore
+import com.music.bitchord.data.telegram.TelegramProxyStore
 import com.music.bitchord.data.DebugLog
 import com.music.bitchord.data.YouTubeThumbnailFallback
 import com.music.bitchord.data.lyrics.LyricsTranslation
@@ -121,6 +123,12 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // nothing that runs after startup can see any of them half open.
         val backgroundInit = thread(name = "startup-init") {
             SourceRegistry.init(this)
+            // Telegram's own encrypted stores, opened here for the same reason
+            // as the registry's: the Keystore round trip is slow, and the
+            // auth store starts the TDLib client when credentials are saved,
+            // so a signed-in listener is restored without opening login.
+            TelegramProxyStore.init(this)
+            TelegramAuthStore.init(this)
             AndroidStreamHooks.initInnerTubeX(this)
             // Its own directory: canvas clips are looping video, not audio, and
             // belong in a cache AudioCache's own limit and eviction policy were

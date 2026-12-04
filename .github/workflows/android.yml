@@ -63,3 +63,48 @@ jobs:
         name: bitchord-tv-prod-release-signed
         path: tv/build/outputs/apk/prod/release/*.apk
         if-no-files-found: error
+
+    # OTA: the app's AppUpdateChecker polls this repo's latest release and
+    # installs the BitChord-v<version> asset in-app, so a release cut is what
+    # actually reaches the phone. Releases are cut manually (dispatch) after
+    # a version bump — not on every push to main — so a merged PR never ships
+    # an update by accident. Requires the signing secrets (KEYSTORE_BASE64,
+    # KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) on the fork, same as upstream.
+    - name: Read version
+      if: github.event_name == 'workflow_dispatch'
+      run: |
+        VERSION=$(grep -oP 'bitchordVersionName"\] = "\K[^"]+' build.gradle.kts)
+        echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+    - name: Rename APKs for release
+      if: github.event_name == 'workflow_dispatch'
+      run: |
+        mkdir -p release
+        for f in app/build/outputs/apk/prod/release/*.apk; do
+          base=$(basename "$f")
+          case "$base" in
+            app-prod-release.apk) cp "$f" "release/BitChord-v$VERSION.apk" ;;
+            app-prod-release-*.apk)
+              abi=${base#app-prod-release-}; abi=${abi%.apk}
+              cp "$f" "release/BitChord-v${VERSION}_$abi.apk" ;;
+          esac
+        done
+        for f in tv/build/outputs/apk/prod/release/*.apk; do
+          base=$(basename "$f")
+          case "$base" in
+            tv-prod-release.apk) cp "$f" "release/BitChordTV-v$VERSION.apk" ;;
+            tv-prod-release-*.apk)
+              abi=${base#tv-prod-release-}; abi=${abi%.apk}
+              cp "$f" "release/BitChordTV-v${VERSION}_$abi.apk" ;;
+          esac
+        done
+        ls -la release/
+
+    - name: Create GitHub Release
+      if: github.event_name == 'workflow_dispatch'
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: v${{ env.VERSION }}
+        name: BitChord v${{ env.VERSION }}
+        files: release/*.apk
+        generate_release_notes: true

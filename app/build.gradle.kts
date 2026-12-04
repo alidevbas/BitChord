@@ -402,6 +402,29 @@ dependencies {
     // ---- YouTube stream extraction: live-benchmarked client catalog + cipher tiers ----
     implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.7.0")
 
+    // ---- Telegram: TDLib via prebuilt AARs, no NDK build ----
+    // io.github.tdlib-android:core:0.1.3 bundles TDLib 1.8.71 (libtdjni.so for
+    // all 4 ABIs, plus the org.drinkless.tdlib Java bindings); :ktx adds the
+    // coroutines wrapper (TdClient with suspend send() + Flow<Update>).
+    // VENDORED, not a Maven coordinate: the Maven declaration resolves the
+    // module metadata but the AAR never lands on the compile classpath in CI
+    // (two Check runs failed with every TdApi reference unresolved, while the
+    // Gradle cache held only the .module/.pom files). The files below are the
+    // published artifacts, SHA-256 verified against the module metadata
+    // (core 07d3bde9…, ktx c4b01d85…); same pattern as the onnxruntime AAR.
+    // TDLib itself is BSL-1.0, no conflict with this fork staying GPL-3.0.
+    // TEMPORARY FIX (2026-12-04): depend on the AARs' extracted classes.jar
+    // directly instead of the .aar files. The vendored AARs are proven valid
+    // (classes.jar holds TdApi, 3,936 entries) and the AarTransform produces a
+    // correct -api.jar that IS on the compile classpath (verified by the
+    // artifact-view diagnostic, run 47220614254) — yet the Kotlin compiler
+    // still cannot resolve TdApi. Depending on the plain jars bypasses the
+    // AAR handling entirely. The AARs' native libs (libtdjni.so) are NOT in
+    // these jars — they must be added under src/main/jniLibs/<abi>/ before
+    // the app can run TDLib (runtime only; compilation does not need them).
+    implementation(files("libs/tdlib-core-classes.jar"))
+    implementation(files("libs/tdlib-ktx-classes.jar"))
+
     // ---- Stream resolution: NewPipe solves YouTube's signature + `n` throttling ----
     // Pinned to v0.26.3, not the newer v0.26.4: v0.26.4's player-JS parser fails with
     // "Could not parse deobfuscation function" on the current player build, which blocks
@@ -573,5 +596,47 @@ if (providers.gradleProperty("bitchord.bundleWear").orNull != "false" && findPro
             apks.from(rootProject.layout.projectDirectory.dir("wearos/build/outputs/apk/$flavor/$type"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(bundle, BundleWearApk::outputDir)
+    }
+}
+
+// TEMPORARY diagnostic (delete after the TDLib classpath is fixed):
+// print the REAL classpath of :app:compileDevDebugKotlin at execution time.
+// The build script cannot see a `classpath` property on KotlinCompile at
+// script-compile time in this KGP version, so access it by reflection at
+// runtime instead: list every classpath-ish method, then try getClasspath()
+// and the `classpath` field. The artifact-view diagnostic proves the jars are
+// in devDebugCompileClasspath — this tells us whether the Kotlin compiler
+// actually receives them.
+// The compile tasks are created lazily by KGP/AGP after this script's
+// top-level code runs, so tasks.named("compileDevDebugKotlin") fails with
+// "Task not found" at configuration time. Use withType+configureEach
+// (lazy — runs when each KotlinCompile task is created) and filter by name.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    if (name != "compileDevDebugKotlin") return@configureEach
+    doFirst {
+        val task = this
+        println("=== compileDevDebugKotlin class: ${task.javaClass.name} ===")
+        // The task has NO getClasspath() and NO classpath field in this KGP
+        // version (proven by run 47232333075: NoSuchMethod/NoSuchField). The
+        // classpath reaches the compiler via serialized compiler arguments
+        // and/or a classpath snapshot — print both, plus every method, to
+        // find the real -classpath the compiler receives.
+        task.javaClass.methods.forEach { println("  method: ${it.name} -> ${it.returnType.simpleName}") }
+        try {
+            val m = task.javaClass.getMethod("getSerializedCompilerArgumentsIgnoreClasspathIssues")
+            val result = m.invoke(task)
+            println("=== serialized compiler args (${result?.javaClass?.name}): ===")
+            println(result.toString().take(8000))
+        } catch (e: Exception) {
+            println("getSerializedCompilerArgumentsIgnoreClasspathIssues failed: ${e.javaClass.simpleName}: ${e.message}")
+        }
+        try {
+            val m = task.javaClass.getMethod("getClasspathSnapshotProperties")
+            val result = m.invoke(task)
+            println("=== classpath snapshot properties (${result?.javaClass?.name}): ===")
+            println(result.toString().take(4000))
+        } catch (e: Exception) {
+            println("getClasspathSnapshotProperties failed: ${e.javaClass.simpleName}: ${e.message}")
+        }
     }
 }

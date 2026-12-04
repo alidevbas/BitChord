@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: check-${{ github.workflow }}-${{ github.ref }}
@@ -41,6 +42,21 @@ jobs:
           echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
 
       - run: chmod +x gradlew
+
+      # TEMPORARY diagnostic (delete once the TDLib classpath is fixed):
+      # confirm the vendored jars are in the checkout; check whether the
+      # tdlib FILE deps appear in the devDebug dependency graph (grep for the
+      # file names, not the Maven group — files() deps have no group).
+      # The REAL compile-task classpath is printed by a doFirst hook on
+      # compileDevDebugKotlin (reflection) during the Tests step below.
+      - name: Diagnose compile classpath (temporary)
+        run: |
+          ls -la app/libs/
+          ./gradlew :app:dependencies --configuration devDebugCompileClasspath --console=plain > /tmp/deps.txt 2>&1 || true
+          echo "=== tdlib file deps in dependency graph ==="
+          grep -i 'tdlib-core\|tdlib-ktx' /tmp/deps.txt || echo "NO TDLIB FILE DEPS IN devDebugCompileClasspath GRAPH"
+          echo "=== control: onnx file dep in graph? (it is also a files() AAR) ==="
+          grep -i 'onnxruntime' /tmp/deps.txt || echo "NO ONNX FILE DEP IN GRAPH EITHER"
 
       - name: Tests
         run: ./gradlew testDevDebugUnitTest

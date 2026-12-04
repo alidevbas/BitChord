@@ -19,6 +19,8 @@ sealed interface AppRoute {
     data object Settings : AppRoute
     data object AccountScrobbling : AppRoute
     data object Sources : AppRoute
+    /** Settings → Telegram proxy (MTProto / SOCKS5), set before Telegram signs in. */
+    data object TelegramProxy : AppRoute
     data object ListenTogether : AppRoute
     data object WearOs : AppRoute
     data object Equalizer : AppRoute

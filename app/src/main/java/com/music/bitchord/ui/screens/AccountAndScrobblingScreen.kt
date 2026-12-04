@@ -48,6 +48,12 @@ fun AccountAndScrobblingScreen(
     onOpenDiscord: () -> Unit,
     onOpenSpotify: () -> Unit,
     contentPadding: PaddingValues,
+    /** True once a Telegram account is signed in. */
+    telegramSignedIn: Boolean = false,
+    /** Opens the Telegram sign-in screen. */
+    onOpenTelegramLogin: () -> Unit = {},
+    /** Signs the Telegram account out. */
+    onTelegramSignOut: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val lastfmEnabled by AppSettings.lastfmEnabled.collectAsStateWithLifecycle()
@@ -114,6 +120,27 @@ fun AccountAndScrobblingScreen(
                 )
                 FullWidthDivider()
                 DestructiveRow(label = stringResource(R.string.sign_out), onClick = onSignOut)
+            }
+        }
+
+        // Telegram, beside the Google account rather than in place of it: the
+        // sign-in for the Telegram music source, with its own way out. The
+        // Google section above is untouched.
+        SettingsGroup(
+            header = "Telegram",
+            footer = "Sign in to Telegram to play music from your private channel.",
+        ) {
+            SettingsRow(
+                icon = SfIcons.Language,
+                title = "Telegram",
+                subtitle = stringResource(
+                    if (telegramSignedIn) R.string.connected else R.string.tap_to_sign_in,
+                ),
+                onClick = onOpenTelegramLogin,
+            )
+            if (telegramSignedIn) {
+                FullWidthDivider()
+                DestructiveRow(label = stringResource(R.string.sign_out), onClick = onTelegramSignOut)
             }
         }
 
