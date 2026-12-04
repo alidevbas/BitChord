@@ -616,25 +616,27 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     doFirst {
         val task = this
         println("=== compileDevDebugKotlin class: ${task.javaClass.name} ===")
-        task.javaClass.methods
-            .filter { it.name.contains("lasspath", ignoreCase = true) }
-            .forEach { println("  method: ${it.name} -> ${it.returnType.simpleName}") }
+        // The task has NO getClasspath() and NO classpath field in this KGP
+        // version (proven by run 47232333075: NoSuchMethod/NoSuchField). The
+        // classpath reaches the compiler via serialized compiler arguments
+        // and/or a classpath snapshot — print both, plus every method, to
+        // find the real -classpath the compiler receives.
+        task.javaClass.methods.forEach { println("  method: ${it.name} -> ${it.returnType.simpleName}") }
         try {
-            val m = task.javaClass.getMethod("getClasspath")
-            val files = (m.invoke(task) as org.gradle.api.file.FileCollection).files
-            println("=== compile task classpath via getClasspath: ${files.size} files ===")
-            files.sortedBy { it.name }.forEach { println(it.absolutePath) }
+            val m = task.javaClass.getMethod("getSerializedCompilerArgumentsIgnoreClasspathIssues")
+            val result = m.invoke(task)
+            println("=== serialized compiler args (${result?.javaClass?.name}): ===")
+            println(result.toString().take(8000))
         } catch (e: Exception) {
-            println("getClasspath() failed: ${e.javaClass.simpleName}: ${e.message}")
+            println("getSerializedCompilerArgumentsIgnoreClasspathIssues failed: ${e.javaClass.simpleName}: ${e.message}")
         }
         try {
-            val f = task.javaClass.getDeclaredField("classpath")
-            f.isAccessible = true
-            val files = (f.get(task) as org.gradle.api.file.FileCollection).files
-            println("=== compile task classpath via field: ${files.size} files ===")
-            files.sortedBy { it.name }.forEach { println(it.absolutePath) }
+            val m = task.javaClass.getMethod("getClasspathSnapshotProperties")
+            val result = m.invoke(task)
+            println("=== classpath snapshot properties (${result?.javaClass?.name}): ===")
+            println(result.toString().take(4000))
         } catch (e: Exception) {
-            println("classpath field failed: ${e.javaClass.simpleName}: ${e.message}")
+            println("getClasspathSnapshotProperties failed: ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 }
